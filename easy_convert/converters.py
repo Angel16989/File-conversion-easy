@@ -13,9 +13,9 @@ from pathlib import Path
 
 # Extensions each target format accepts as input.
 SUPPORTED = {
-    "xlsx": {".csv", ".txt", ".pdf"},
-    "csv": {".xlsx", ".pdf"},
-    "pdf": {".csv", ".xlsx", ".txt", ".log", ".md",
+    "xlsx": {".csv", ".txt", ".pdf", ".xlsm"},
+    "csv": {".xlsx", ".xlsm", ".pdf"},
+    "pdf": {".csv", ".xlsx", ".xlsm", ".txt", ".log", ".md",
             ".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".tif", ".webp", ".gif"},
     "txt": {".pdf"},
     "jpg": {".pdf"},
@@ -56,7 +56,11 @@ def convert(src: str | Path, target: str) -> list[Path]:
         raise ConversionError(f"Can't convert {ext or 'this file'} to .{target}")
 
     if target == "xlsx":
-        return [_pdf_to_xlsx(src)] if ext == ".pdf" else [_csv_to_xlsx(src)]
+        if ext == ".pdf":
+            return [_pdf_to_xlsx(src)]
+        if ext == ".xlsm":
+            return [_xlsm_to_xlsx(src)]
+        return [_csv_to_xlsx(src)]
     if target == "csv":
         return _pdf_to_csv(src) if ext == ".pdf" else _xlsx_to_csv(src)
     if target == "txt":
@@ -68,7 +72,7 @@ def convert(src: str | Path, target: str) -> list[Path]:
             return [_image_to_pdf(src)]
         if ext == ".csv":
             return [_table_to_pdf(src, _read_csv_rows(src))]
-        if ext == ".xlsx":
+        if ext in (".xlsx", ".xlsm"):
             return [_table_to_pdf(src, _read_xlsx_rows(src))]
         return [_text_to_pdf(src)]
     raise ConversionError(f"Unhandled target: {target}")
@@ -153,6 +157,17 @@ def _coerce(value: str):
         return float(s)
     except ValueError:
         return value
+
+
+def _xlsm_to_xlsx(src: Path) -> Path:
+    """Save a macro-enabled workbook as plain .xlsx (VBA macros removed;
+    values, formulas and sheets kept)."""
+    from openpyxl import load_workbook
+
+    wb = load_workbook(src)  # keep_vba=False drops the macro project
+    dst = output_path(src, "xlsx")
+    wb.save(dst)
+    return dst
 
 
 def _xlsx_to_csv(src: Path) -> list[Path]:

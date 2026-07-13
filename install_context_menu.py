@@ -35,6 +35,12 @@ MENUS: dict[tuple[str, ...], list[tuple[str, str, Path, str]]] = {
         ("01_csv", "Convert to CSV", QUICK, "--to csv"),
         ("02_pdf", "Convert to PDF", QUICK, "--to pdf"),
     ],
+    (".xlsm",): [
+        ("01_csv", "Convert to CSV", QUICK, "--to csv"),
+        ("02_xlsx", "Convert to Excel (.xlsx, macros removed)", QUICK,
+         "--to xlsx"),
+        ("03_pdf", "Convert to PDF", QUICK, "--to pdf"),
+    ],
     (".txt", ".log", ".md"): [
         ("01_pdf", "Convert to PDF", QUICK, "--to pdf"),
     ],
@@ -57,6 +63,16 @@ def pythonw() -> Path:
     exe = Path(sys.executable)
     w = exe.with_name("pythonw.exe")
     return w if w.is_file() else exe
+
+
+def refresh_shell() -> None:
+    """Tell Explorer the file associations changed so menus update
+    without a restart (SHChangeNotify SHCNE_ASSOCCHANGED)."""
+    import ctypes
+    try:
+        ctypes.windll.shell32.SHChangeNotify(0x08000000, 0x0000, None, None)
+    except Exception:
+        pass
 
 
 def set_value(key, name: str | None, value: str) -> None:
@@ -104,6 +120,7 @@ def install() -> None:
                     set_value(key, None, f'"{pyw}" "{GUI}" "%1"')
             count += 1
 
+    refresh_shell()
     print(f"Installed 'Easy Convert' right-click menu for {count} file types.")
     print("Windows 11: entries appear under 'Show more options' (Shift+F10).")
 

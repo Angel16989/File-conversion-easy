@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import winreg
 
-from install_context_menu import MENUS, start_menu_lnk
+from install_context_menu import MENUS, refresh_shell, start_menu_lnk
 
 
 def delete_tree(root, path: str) -> bool:
@@ -38,6 +38,7 @@ def uninstall() -> None:
     if lnk.is_file():
         lnk.unlink()
         print("Removed Start Menu shortcut.")
+    refresh_shell()
 
 
 if __name__ == "__main__":

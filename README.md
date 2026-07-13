@@ -14,6 +14,7 @@ with drag-and-drop and batch conversion.
 |------|----|
 | `.csv` | Excel `.xlsx` (real numbers, auto column widths) / PDF table |
 | `.xlsx` | `.csv` (one per sheet if multi-sheet) / PDF table |
+| `.xlsm` | `.csv` / `.xlsx` (macros removed) / PDF table |
 | `.pdf` | `.txt` (text extraction) / Excel or CSV (table extraction — stitches tables that continue across pages, drops repeated headers) / JPG or PNG (one image per page) |
 | `.txt` `.log` `.md` | PDF |
 | `.png` `.jpg` `.jpeg` `.bmp` `.tiff` `.webp` `.gif` | PDF (animated GIFs become multi-page) |
