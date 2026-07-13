@@ -40,10 +40,12 @@ MENUS: dict[tuple[str, ...], list[tuple[str, str, Path, str]]] = {
     ],
     (".pdf",): [
         ("01_txt", "Extract text (.txt)", QUICK, "--to txt"),
-        ("02_jpg", "Convert pages to JPG", QUICK, "--to jpg"),
-        ("03_split", "Split into pages", PDFTOOL, "split"),
-        ("04_compress", "Compress", PDFTOOL, "compress"),
-        ("05_rotate", "Rotate 90° clockwise", PDFTOOL, "rotate --deg 90"),
+        ("02_xlsx", "Extract tables to Excel (.xlsx)", QUICK, "--to xlsx"),
+        ("03_csv", "Extract tables to CSV", QUICK, "--to csv"),
+        ("04_jpg", "Convert pages to JPG", QUICK, "--to jpg"),
+        ("05_split", "Split into pages", PDFTOOL, "split"),
+        ("06_compress", "Compress", PDFTOOL, "compress"),
+        ("07_rotate", "Rotate 90° clockwise", PDFTOOL, "rotate --deg 90"),
     ],
     (".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".tif", ".webp", ".gif"): [
         ("01_pdf", "Convert to PDF", QUICK, "--to pdf"),

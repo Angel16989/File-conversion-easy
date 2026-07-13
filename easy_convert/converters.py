@@ -13,8 +13,8 @@ from pathlib import Path
 
 # Extensions each target format accepts as input.
 SUPPORTED = {
-    "xlsx": {".csv", ".txt"},
-    "csv": {".xlsx"},
+    "xlsx": {".csv", ".txt", ".pdf"},
+    "csv": {".xlsx", ".pdf"},
     "pdf": {".csv", ".xlsx", ".txt", ".log", ".md",
             ".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".tif", ".webp", ".gif"},
     "txt": {".pdf"},
@@ -56,9 +56,9 @@ def convert(src: str | Path, target: str) -> list[Path]:
         raise ConversionError(f"Can't convert {ext or 'this file'} to .{target}")
 
     if target == "xlsx":
-        return [_csv_to_xlsx(src)]
+        return [_pdf_to_xlsx(src)] if ext == ".pdf" else [_csv_to_xlsx(src)]
     if target == "csv":
-        return _xlsx_to_csv(src)
+        return _pdf_to_csv(src) if ext == ".pdf" else _xlsx_to_csv(src)
     if target == "txt":
         return [_pdf_to_txt(src)]
     if target in ("jpg", "png"):
@@ -177,6 +177,89 @@ def _xlsx_to_csv(src: Path) -> list[Path]:
 
 def _safe(name: str) -> str:
     return "".join(c for c in name if c not in '\\/:*?"<>|').strip() or "Sheet"
+
+
+def _pdf_tables(src: Path) -> list[list[list[str]]]:
+    """Extract tables from a PDF, stitching continuation tables across pages
+    (same column count) and dropping repeated header rows."""
+    import pdfplumber
+
+    def clean(raw_tables) -> list[list[list[str]]]:
+        cleaned = []
+        for t in raw_tables:
+            rows = [["" if c is None else " ".join(str(c).split())
+                     for c in row] for row in t]
+            rows = [r for r in rows if any(r)]
+            if rows:
+                cleaned.append(rows)
+        return cleaned
+
+    try:
+        with pdfplumber.open(src) as pdf:
+            tables = clean(t for page in pdf.pages
+                           for t in page.extract_tables())
+            if not tables:
+                # no ruled tables - fall back to text-alignment detection,
+                # keeping only shapes that plausibly are tables
+                loose = clean(t for page in pdf.pages
+                              for t in page.extract_tables(
+                                  {"vertical_strategy": "text",
+                                   "horizontal_strategy": "text"}))
+                tables = [t for t in loose if len(t) >= 2 and len(t[0]) >= 2]
+    except Exception as e:
+        raise ConversionError(f"Can't read PDF: {e}") from None
+    if not tables:
+        raise ConversionError(
+            "No tables detected in this PDF (scanned pages can't be read)")
+
+    groups = [tables[0]]
+    for t in tables[1:]:
+        prev = groups[-1]
+        if len(t[0]) == len(prev[0]):
+            if t[0] == prev[0]:  # repeated header on a new page
+                t = t[1:]
+            prev.extend(t)
+        else:
+            groups.append(t)
+    return groups
+
+
+def _pdf_to_xlsx(src: Path) -> Path:
+    from openpyxl import Workbook
+    from openpyxl.utils import get_column_letter
+
+    groups = _pdf_tables(src)
+    wb = Workbook()
+    wb.remove(wb.active)
+    for i, rows in enumerate(groups, start=1):
+        title = (src.stem[:31] or "Table") if len(groups) == 1 else f"Table {i}"
+        ws = wb.create_sheet(title=title)
+        col_widths: dict[int, int] = {}
+        for row in rows:
+            ws.append([_coerce(cell) for cell in row])
+            for j, cell in enumerate(row, start=1):
+                col_widths[j] = max(col_widths.get(j, 0), len(cell))
+        for j, width in col_widths.items():
+            ws.column_dimensions[get_column_letter(j)].width = \
+                min(max(width + 2, 8), 60)
+
+    dst = output_path(src, "xlsx")
+    wb.save(dst)
+    return dst
+
+
+def _pdf_to_csv(src: Path) -> list[Path]:
+    groups = _pdf_tables(src)
+    outputs = []
+    for i, rows in enumerate(groups, start=1):
+        if len(groups) == 1:
+            dst = output_path(src, "csv")
+        else:
+            dst = output_path(src, "csv", suffix=f" - table {i} (converted)")
+        with open(dst, "w", newline="", encoding="utf-8-sig") as f:
+            csv.writer(f).writerows(rows)
+        outputs.append(dst)
+    return outputs
 
 
 def _pdf_to_txt(src: Path) -> Path:
