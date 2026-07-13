@@ -6,3 +6,4 @@ pypdfium2>=4.30
 cryptography>=42.0
 customtkinter>=5.2
 tkinterdnd2>=0.4
+flask>=3.0

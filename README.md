@@ -73,6 +73,26 @@ antivirus scan); after that it's a couple of seconds.
 python uninstall_context_menu.py
 ```
 
+## Web app
+
+A small website with a download page and a full **online converter** — every
+conversion and PDF tool above works in the browser (upload → convert →
+download; multi-file results come back as a zip). Files are processed in a
+per-request temp folder and deleted immediately; nothing is stored.
+
+```bash
+python webapp/server.py                # development, http://localhost:8000
+```
+
+For hosting (e.g. a home Linux server):
+
+```bash
+pip install waitress
+waitress-serve --listen=0.0.0.0:8000 webapp.server:app
+```
+
+Uploads are capped at 200 MB per request.
+
 ## Linux
 
 The conversion engine, PDF toolkit, GUI, and both CLIs are cross-platform:

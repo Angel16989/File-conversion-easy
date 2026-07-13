@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easy Convert — one-click file conversion</title>
+<meta name="description" content="Free file converter: CSV ↔ Excel, PDF tools (merge, split, compress, watermark), images to PDF and more. Use it online or download the Windows app.">
+<link rel="icon" href="{{ url_for('static', filename='easyconvert.png') }}">
+<style>
+  :root {
+    --bg: #0d0d14; --card: #16161f; --card2: #1c1c28; --border: #2a2a3a;
+    --text: #f4f4f5; --dim: #a1a1aa; --accent: #7c3aed; --accent2: #a78bfa;
+    --ok: #4ade80; --err: #f87171;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  a { color: var(--accent2); text-decoration: none; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+
+  nav { display: flex; align-items: center; justify-content: space-between;
+        padding: 18px 0; }
+  .logo { font-size: 1.3rem; font-weight: 700; color: var(--text); }
+  .logo img { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  nav .gh { border: 1px solid var(--border); border-radius: 8px;
+            padding: 6px 14px; color: var(--dim); font-size: .9rem; }
+  nav .gh:hover { border-color: var(--accent); color: var(--text); }
+
+  .hero { text-align: center; padding: 64px 0 40px; }
+  .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800;
+             line-height: 1.15; }
+  .hero h1 span {
+    background: linear-gradient(90deg, var(--accent2), #f0abfc);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { color: var(--dim); max-width: 560px; margin: 16px auto 28px;
+            font-size: 1.05rem; }
+  .cta { display: inline-block; border-radius: 12px; padding: 13px 28px;
+         font-weight: 600; font-size: 1rem; margin: 6px; }
+  .cta.primary { background: var(--accent); color: #fff; }
+  .cta.primary:hover { background: #6d28d9; }
+  .cta.ghost { border: 1px solid var(--border); color: var(--text); }
+  .cta.ghost:hover { border-color: var(--accent); }
+
+  section { padding: 44px 0; }
+  h2 { font-size: 1.7rem; margin-bottom: 18px; }
+
+  .converter { background: var(--card); border: 1px solid var(--border);
+               border-radius: 18px; padding: 28px; }
+  #drop { border: 2px dashed var(--accent); border-radius: 14px;
+          padding: 42px 20px; text-align: center; color: var(--dim);
+          cursor: pointer; transition: background .15s; }
+  #drop.hover, #drop:hover { background: rgba(124, 58, 237, .08); }
+  #drop strong { color: var(--text); }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px;
+              align-items: center; }
+  select, input[type="text"], input[type="password"] {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px; font-size: .95rem; min-width: 150px;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--accent); }
+  #go { background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+        padding: 11px 30px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  #go:hover { background: #6d28d9; }
+  #go:disabled { opacity: .45; cursor: not-allowed; }
+  #filelist { margin-top: 12px; color: var(--dim); font-size: .9rem; }
+  #status { margin-top: 12px; font-size: .95rem; min-height: 1.4em; }
+  #status.ok { color: var(--ok); } #status.err { color: var(--err); }
+  .spin { display: inline-block; width: 14px; height: 14px; margin-right: 8px;
+          border: 2px solid var(--accent); border-top-color: transparent;
+          border-radius: 50%; animation: r .7s linear infinite;
+          vertical-align: -2px; }
+  @keyframes r { to { transform: rotate(360deg); } }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+          gap: 14px; }
+  .feat { background: var(--card); border: 1px solid var(--border);
+          border-radius: 14px; padding: 20px; }
+  .feat .em { font-size: 1.5rem; }
+  .feat h3 { font-size: 1.02rem; margin: 8px 0 4px; }
+  .feat p { color: var(--dim); font-size: .9rem; }
+
+  .dl { background: linear-gradient(135deg, rgba(124,58,237,.14), transparent),
+        var(--card); border: 1px solid var(--border); border-radius: 18px;
+        padding: 28px; }
+  .dl ol { margin: 14px 0 0 20px; color: var(--dim); }
+  .dl code { background: var(--card2); border: 1px solid var(--border);
+             border-radius: 6px; padding: 2px 8px; font-size: .88rem;
+             color: var(--accent2); }
+  .dl li { margin-bottom: 8px; }
+
+  footer { border-top: 1px solid var(--border); padding: 26px 0; margin-top: 30px;
+           color: var(--dim); font-size: .9rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="logo"><img src="{{ url_for('static', filename='easyconvert.png') }}" alt="">Easy Convert</div>
+    <a class="gh" href="https://github.com/Angel16989/File-conversion-easy" target="_blank" rel="noopener">★ GitHub</a>
+  </nav>
+
+  <div class="hero">
+    <h1>Convert anything.<br><span>One click. Free.</span></h1>
+    <p>CSV ↔ Excel, anything → PDF, PDF → text or images, plus a full PDF
+       toolkit — merge, split, compress, watermark, protect. Online, or built
+       right into your Windows right-click menu.</p>
+    <a class="cta primary" href="#download">⬇ Download for Windows</a>
+    <a class="cta ghost" href="#convert">Convert online →</a>
+  </div>
+
+  <section id="convert">
+    <h2>Convert online</h2>
+    <div class="converter">
+      <div id="drop"><strong>Drop files here</strong> or click to browse<br>
+        <small>CSV · Excel · PDF · text · images — up to 200 MB</small></div>
+      <input type="file" id="picker" multiple hidden>
+      <div id="filelist"></div>
+      <div class="controls">
+        <select id="action" disabled><option>Choose files first…</option></select>
+        <select id="deg" hidden>
+          <option value="90">90° clockwise</option>
+          <option value="180">180°</option>
+          <option value="270">270°</option>
+        </select>
+        <input type="text" id="pages" placeholder="pages, e.g. 1-3,5" hidden>
+        <input type="text" id="text" placeholder="watermark text" hidden>
+        <input type="password" id="password" placeholder="password" hidden>
+        <button id="go" disabled>Convert</button>
+      </div>
+      <div id="status"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Everything the paid tools do</h2>
+    <div class="grid">
+      <div class="feat"><div class="em">⚡</div><h3>Right-click quick convert</h3>
+        <p>On Windows, convert straight from Explorer — no app opens, the file
+           just appears next to the original.</p></div>
+      <div class="feat"><div class="em">📊</div><h3>CSV ↔ Excel</h3>
+        <p>Real numbers, auto column widths, one CSV per sheet on the way
+           back.</p></div>
+      <div class="feat"><div class="em">📄</div><h3>PDF toolkit</h3>
+        <p>Merge, split, compress, rotate, extract or remove pages — the whole
+           kit, free.</p></div>
+      <div class="feat"><div class="em">🖼️</div><h3>PDF ↔ images</h3>
+        <p>Render pages to JPG/PNG, or bundle images into a single PDF.</p></div>
+      <div class="feat"><div class="em">💧</div><h3>Watermark</h3>
+        <p>Diagonal semi-transparent stamp across every page, unicode
+           included.</p></div>
+      <div class="feat"><div class="em">🔒</div><h3>Protect &amp; unlock</h3>
+        <p>AES-256 password protection, and clean unlocking when you know the
+           password.</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Get the Windows app</h2>
+    <div class="dl">
+      <a class="cta primary" href="https://github.com/Angel16989/File-conversion-easy/archive/refs/heads/main.zip">⬇ Download ZIP</a>
+      <a class="cta ghost" href="https://github.com/Angel16989/File-conversion-easy" target="_blank" rel="noopener">View source on GitHub</a>
+      <ol>
+        <li>Unzip, then in the folder run <code>pip install -r requirements.txt</code>
+            (needs <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3.10+</a>)</li>
+        <li>Run <code>python install_context_menu.py</code></li>
+        <li>Right-click any file → <em>Show more options</em> → <strong>Easy Convert</strong>.
+            The GUI is in your Start Menu too.</li>
+      </ol>
+    </div>
+  </section>
+
+  <footer>Easy Convert — free &amp; open source · files are converted in memory
+    and never stored</footer>
+</div>
+
+<script>
+const CONVERT_TARGETS = {
+  ".csv":  [["xlsx", "→ Excel (.xlsx)"], ["pdf", "→ PDF"]],
+  ".xlsx": [["csv", "→ CSV"], ["pdf", "→ PDF"]],
+  ".txt":  [["pdf", "→ PDF"]], ".log": [["pdf", "→ PDF"]], ".md": [["pdf", "→ PDF"]],
+  ".png":  [["pdf", "→ PDF"]], ".jpg": [["pdf", "→ PDF"]], ".jpeg": [["pdf", "→ PDF"]],
+  ".bmp":  [["pdf", "→ PDF"]], ".tiff": [["pdf", "→ PDF"]], ".tif": [["pdf", "→ PDF"]],
+  ".webp": [["pdf", "→ PDF"]], ".gif": [["pdf", "→ PDF"]],
+};
+const PDF_OPS = [
+  ["txt", "Extract text (.txt)"], ["jpg", "Pages → JPG"], ["png", "Pages → PNG"],
+  ["split", "Split into pages"], ["compress", "Compress"], ["rotate", "Rotate"],
+  ["extract", "Extract pages"], ["remove", "Remove pages"],
+  ["watermark", "Watermark"], ["protect", "Password-protect"], ["unlock", "Unlock"],
+];
+const NEEDS = { rotate: ["deg"], extract: ["pages"], remove: ["pages"],
+                watermark: ["text"], protect: ["password"], unlock: ["password"] };
+
+const drop = document.getElementById("drop"), picker = document.getElementById("picker");
+const actionSel = document.getElementById("action"), go = document.getElementById("go");
+const fileList = document.getElementById("filelist"), status = document.getElementById("status");
+const params = { deg: document.getElementById("deg"), pages: document.getElementById("pages"),
+                 text: document.getElementById("text"), password: document.getElementById("password") };
+let files = [];
+
+drop.onclick = () => picker.click();
+picker.onchange = () => setFiles([...picker.files]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("hover"); };
+drop.ondragleave = () => drop.classList.remove("hover");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("hover");
+                     setFiles([...e.dataTransfer.files]); };
+
+function ext(name) { const i = name.lastIndexOf("."); return i < 0 ? "" : name.slice(i).toLowerCase(); }
+
+function setFiles(list) {
+  files = list;
+  status.textContent = ""; status.className = "";
+  fileList.textContent = files.map(f => f.name).join(" · ");
+  const exts = [...new Set(files.map(f => ext(f.name)))];
+  let options = [];
+  if (exts.every(e => e === ".pdf")) {
+    if (files.length >= 2) options.push(["merge", `Merge ${files.length} PDFs into one`]);
+    options.push(...PDF_OPS);
+  } else {
+    let common = null;
+    for (const e of exts) {
+      const t = (CONVERT_TARGETS[e] || []).map(x => x[0]);
+      common = common === null ? new Set(t) : new Set(t.filter(x => common.has(x)));
+    }
+    const labels = Object.fromEntries([].concat(...Object.values(CONVERT_TARGETS)));
+    options = [...(common || [])].map(t => [t, labels[t] || t]);
+  }
+  actionSel.innerHTML = "";
+  if (!files.length || !options.length) {
+    actionSel.innerHTML = "<option>Unsupported file type</option>";
+    actionSel.disabled = true; go.disabled = true;
+    if (files.length) showStatus("These files can't be converted together — try one type at a time.", "err");
+    return;
+  }
+  for (const [val, label] of options) {
+    const o = document.createElement("option"); o.value = val; o.textContent = label;
+    actionSel.appendChild(o);
+  }
+  actionSel.disabled = false; go.disabled = false;
+  actionSel.onchange();
+}
+
+actionSel.onchange = () => {
+  const need = NEEDS[actionSel.value] || [];
+  for (const k in params) params[k].hidden = !need.includes(k);
+};
+
+function showStatus(msg, cls, spin = false) {
+  status.className = cls || "";
+  status.innerHTML = (spin ? '<span class="spin"></span>' : "") + msg;
+}
+
+go.onclick = async () => {
+  if (!files.length) return;
+  const fd = new FormData();
+  files.forEach(f => fd.append("files", f));
+  fd.append("action", actionSel.value);
+  for (const k in params) fd.append(k, params[k].value);
+  go.disabled = true;
+  showStatus("Converting…", "", true);
+  try {
+    const res = await fetch("/api/process", { method: "POST", body: fd });
+    if (!res.ok) {
+      let msg = res.statusText;
+      try { msg = (await res.json()).error || msg; } catch {}
+      throw new Error(msg);
+    }
+    const cd = res.headers.get("Content-Disposition") || "";
+    const m = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(cd);
+    const name = m ? decodeURIComponent(m[1].replace(/"/g, "")) : "converted";
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    a.click(); URL.revokeObjectURL(a.href);
+    showStatus(`✓ Done — downloaded ${name}`, "ok");
+  } catch (e) {
+    showStatus(`✕ ${e.message}`, "err");
+  } finally {
+    go.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
