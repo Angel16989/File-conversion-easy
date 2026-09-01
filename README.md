@@ -42,6 +42,8 @@ a bigger "compressed" file.
 
 ## Install
 
+Requires Python 3.9+.
+
 ```powershell
 pip install -r requirements.txt
 python install_context_menu.py
